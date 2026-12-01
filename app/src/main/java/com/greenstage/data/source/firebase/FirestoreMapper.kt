@@ -88,6 +88,9 @@ object FirestoreMapper {
         val createdAt = toEpochMillis("createdAt")
         val updatedAt = toEpochMillis("updatedAt")
         val isPublished = getBoolean("isPublished") ?: false
+        val registrationDeadline = if (contains("registrationDeadline") && get("registrationDeadline") != null) {
+            toEpochMillis("registrationDeadline")
+        } else null
 
         return Event(
             id = id,
@@ -102,7 +105,8 @@ object FirestoreMapper {
             createdBy = createdBy,
             createdAt = createdAt,
             updatedAt = updatedAt,
-            isPublished = isPublished
+            isPublished = isPublished,
+            registrationDeadline = registrationDeadline
         )
     }
 

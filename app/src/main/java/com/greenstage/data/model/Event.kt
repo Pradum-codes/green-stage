@@ -13,5 +13,6 @@ data class Event(
     val createdBy: String,
     val createdAt: Long,
     val updatedAt: Long,
-    val isPublished: Boolean
+    val isPublished: Boolean,
+    val registrationDeadline: Long? = null
 )

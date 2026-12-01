@@ -91,6 +91,14 @@ class FirebaseRegistrationRepository(
                 "Event is not published."
             }
 
+            val now = System.currentTimeMillis()
+            if (event.contains("registrationDeadline") && event.get("registrationDeadline") != null) {
+                val deadline = FirestoreMapper.run { event.toEpochMillis("registrationDeadline") }
+                require(now <= deadline) {
+                    "Registration deadline has passed for this event."
+                }
+            }
+
             require(!registration.exists()) {
                 "You are already registered for this event."
             }

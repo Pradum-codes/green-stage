@@ -86,6 +86,8 @@ class GreenStageApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
+        com.greenstage.notifications.EventReminderManager.createNotificationChannel(this)
+
         android.util.Log.d(
             "GreenStageInit",
             "GreenStageApplication onCreate() executed"

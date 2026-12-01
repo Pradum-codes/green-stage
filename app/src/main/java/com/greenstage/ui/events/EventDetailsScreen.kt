@@ -79,8 +79,14 @@ fun EventDetailsScreen(
         topBar = { StudentHeader(title = "Event Details", onBack = onBack) },
         bottomBar = {
             if (!isAdmin) {
+                val context = androidx.compose.ui.platform.LocalContext.current
                 val state = uiState as? EventUiState.Success
                 if (state != null) {
+                    val now = System.currentTimeMillis()
+                    val isPastDeadline = state.event.registrationDeadline?.let { now > it } ?: false
+                    val isPastStart = now >= state.event.startAt
+                    val isRegistrationClosed = isPastDeadline || isPastStart
+
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -91,8 +97,8 @@ fun EventDetailsScreen(
                     ) {
                         Button(
                             onClick = {
-                                if (state.isBookmarked) viewModel.removeBookmark(eventId)
-                                else viewModel.addBookmark(eventId)
+                                if (state.isBookmarked) viewModel.removeBookmark(eventId, context)
+                                else viewModel.addBookmark(eventId, context)
                             },
                             enabled = !state.isActionLoading,
                             modifier = Modifier.weight(1f),
@@ -114,20 +120,33 @@ fun EventDetailsScreen(
                         }
                         Button(
                             onClick = {
-                                if (state.isRegistered) viewModel.cancelRegistration(eventId)
-                                else viewModel.registerForEvent(eventId)
+                                if (state.isRegistered) viewModel.cancelRegistration(eventId, context)
+                                else viewModel.registerForEvent(eventId, context)
                             },
-                            enabled = !state.isActionLoading,
+                            enabled = !state.isActionLoading && (!isRegistrationClosed || state.isRegistered),
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(6.dp),
                             border = androidx.compose.foundation.BorderStroke(2.dp, Outline),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (state.isRegistered) Secondary else Primary,
-                                contentColor = if (state.isRegistered) OnSecondary else OnPrimary
+                                containerColor = when {
+                                    state.isRegistered -> Secondary
+                                    isRegistrationClosed -> OutlineVariant
+                                    else -> Primary
+                                },
+                                contentColor = when {
+                                    state.isRegistered -> OnSecondary
+                                    isRegistrationClosed -> OnSurfaceVariant
+                                    else -> OnPrimary
+                                }
                             )
                         ) {
                             Text(
-                                if (state.isRegistered) "✓  Registered" else "Register",
+                                when {
+                                    state.isRegistered -> "✓  Registered"
+                                    isPastStart -> "Event Started"
+                                    isPastDeadline -> "Registration Closed"
+                                    else -> "Register"
+                                },
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -231,6 +250,20 @@ fun EventDetailsScreen(
                                     date = dateFormat.format(Date(event.endAt)),
                                     time = timeFormat.format(Date(event.endAt))
                                 )
+                            }
+                            event.registrationDeadline?.let { deadline ->
+                                val locale = LocalConfiguration.current.locales[0]
+                                val dateFormat = SimpleDateFormat("MMM d, yyyy 'at' h:mm a", locale)
+                                HorizontalDivider(thickness = 2.dp, color = OutlineVariant)
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text("⏳  Registration Deadline", style = MaterialTheme.typography.labelMedium, color = OnSurfaceVariant)
+                                    Text(
+                                        text = dateFormat.format(Date(deadline)),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (System.currentTimeMillis() > deadline) MaterialTheme.colorScheme.error else OnSurfaceCard
+                                    )
+                                }
                             }
                         }
                     }

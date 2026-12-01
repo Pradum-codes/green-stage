@@ -53,7 +53,7 @@ class EventViewModel(
         }
     }
 
-    fun registerForEvent(eventId: String) {
+    fun registerForEvent(eventId: String, context: android.content.Context? = null) {
         val currentState = _uiState.value as? EventUiState.Success ?: return
         _uiState.value = currentState.copy(isActionLoading = true, actionError = null)
         viewModelScope.launch {
@@ -65,6 +65,15 @@ class EventViewModel(
                     registrationCount = countResult.getOrDefault(currentState.registrationCount + 1),
                     isActionLoading = false
                 )
+                context?.let { ctx ->
+                    com.greenstage.notifications.EventReminderManager.scheduleReminder(
+                        context = ctx,
+                        eventId = currentState.event.id,
+                        eventTitle = currentState.event.title,
+                        venue = currentState.event.venue,
+                        startAt = currentState.event.startAt
+                    )
+                }
             } else {
                 _uiState.value = currentState.copy(
                     isActionLoading = false,
@@ -74,7 +83,7 @@ class EventViewModel(
         }
     }
 
-    fun cancelRegistration(eventId: String) {
+    fun cancelRegistration(eventId: String, context: android.content.Context? = null) {
         val currentState = _uiState.value as? EventUiState.Success ?: return
         _uiState.value = currentState.copy(isActionLoading = true, actionError = null)
         viewModelScope.launch {
@@ -86,6 +95,9 @@ class EventViewModel(
                     registrationCount = countResult.getOrDefault(maxOf(0L, currentState.registrationCount - 1)),
                     isActionLoading = false
                 )
+                if (!currentState.isBookmarked && context != null) {
+                    com.greenstage.notifications.EventReminderManager.cancelReminder(context, eventId)
+                }
             } else {
                 _uiState.value = currentState.copy(
                     isActionLoading = false,
@@ -95,7 +107,7 @@ class EventViewModel(
         }
     }
 
-    fun addBookmark(eventId: String) {
+    fun addBookmark(eventId: String, context: android.content.Context? = null) {
         val currentState = _uiState.value as? EventUiState.Success ?: return
         _uiState.value = currentState.copy(isActionLoading = true, actionError = null)
         viewModelScope.launch {
@@ -105,6 +117,15 @@ class EventViewModel(
                     isBookmarked = true,
                     isActionLoading = false
                 )
+                context?.let { ctx ->
+                    com.greenstage.notifications.EventReminderManager.scheduleReminder(
+                        context = ctx,
+                        eventId = currentState.event.id,
+                        eventTitle = currentState.event.title,
+                        venue = currentState.event.venue,
+                        startAt = currentState.event.startAt
+                    )
+                }
             } else {
                 _uiState.value = currentState.copy(
                     isActionLoading = false,
@@ -114,7 +135,7 @@ class EventViewModel(
         }
     }
 
-    fun removeBookmark(eventId: String) {
+    fun removeBookmark(eventId: String, context: android.content.Context? = null) {
         val currentState = _uiState.value as? EventUiState.Success ?: return
         _uiState.value = currentState.copy(isActionLoading = true, actionError = null)
         viewModelScope.launch {
@@ -124,6 +145,9 @@ class EventViewModel(
                     isBookmarked = false,
                     isActionLoading = false
                 )
+                if (!currentState.isRegistered && context != null) {
+                    com.greenstage.notifications.EventReminderManager.cancelReminder(context, eventId)
+                }
             } else {
                 _uiState.value = currentState.copy(
                     isActionLoading = false,

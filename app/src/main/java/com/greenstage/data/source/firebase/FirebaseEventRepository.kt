@@ -41,7 +41,8 @@ class FirebaseEventRepository(
             "createdBy" to event.createdBy,
             "createdAt" to event.createdAt.toTimestamp(),
             "updatedAt" to event.updatedAt.toTimestamp(),
-            "isPublished" to event.isPublished
+            "isPublished" to event.isPublished,
+            "registrationDeadline" to event.registrationDeadline?.toTimestamp()
         )
 
         firestore.collection("events").document(event.id).set(eventMap).await()
@@ -94,8 +95,8 @@ class FirebaseEventRepository(
         val doc = docRef.get().await()
         val existing = doc.toEvent(event.id) ?: error("Event not found.")
 
-        check(existing.createdBy == uid) { "You do not own this event." }
-        check(event.communityId == uid) { "Event community cannot be changed." }
+        check(existing.communityId == uid || existing.createdBy == uid) { "You do not own this event." }
+        check(event.communityId == uid || event.communityId == existing.communityId) { "Event community cannot be changed." }
 
         val updates = mapOf(
             "title" to event.title.trim(),
@@ -106,6 +107,7 @@ class FirebaseEventRepository(
             "endAt" to event.endAt.toTimestamp(),
             "imageUrl" to event.imageUrl,
             "isPublished" to event.isPublished,
+            "registrationDeadline" to event.registrationDeadline?.toTimestamp(),
             "updatedAt" to System.currentTimeMillis().toTimestamp()
         )
 
@@ -121,7 +123,7 @@ class FirebaseEventRepository(
         val doc = docRef.get().await()
         val existing = doc.toEvent(eventId) ?: error("Event not found.")
 
-        check(existing.createdBy == uid) { "You do not own this event." }
+        check(existing.communityId == uid || existing.createdBy == uid) { "You do not own this event." }
 
         docRef.delete().await()
         Unit

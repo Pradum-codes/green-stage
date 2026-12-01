@@ -22,6 +22,13 @@ internal class MockRegistrationRepository(
                 "You cannot register for an unpublished event."
             }
 
+            val now = System.currentTimeMillis()
+            event.registrationDeadline?.let { deadline ->
+                check(now <= deadline) {
+                    "Registration deadline has passed for this event."
+                }
+            }
+
             val userRegistrations = dataSource.registrations
                 .getOrPut(userId) { mutableMapOf() }
 

@@ -67,6 +67,7 @@ fun MyEventsScreen(
     viewModel: MyEventsViewModel,
     onCreateEventClick: () -> Unit,
     onEventClick: (String) -> Unit = {},
+    onEditEventClick: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -209,6 +210,7 @@ fun MyEventsScreen(
                                 AdminEventCardItem(
                                     event = event,
                                     onEventClick = { onEventClick(event.id) },
+                                    onEditClick = { onEditEventClick(event.id) },
                                     onTogglePublish = {
                                         viewModel.togglePublishStatus(event.id, event.isPublished)
                                     },
@@ -229,6 +231,7 @@ fun MyEventsScreen(
 private fun AdminEventCardItem(
     event: Event,
     onEventClick: () -> Unit,
+    onEditClick: () -> Unit,
     onTogglePublish: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -272,20 +275,20 @@ private fun AdminEventCardItem(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(
-                        onClick = onTogglePublish,
+                        onClick = onEditClick,
                         shape = RoundedCornerShape(6.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (event.isPublished) SoftCoral else Primary,
-                            contentColor = if (event.isPublished) OnSoftCoral else OnPrimary
+                            containerColor = SurfaceCard,
+                            contentColor = OnSurfaceCard
                         ),
                         modifier = Modifier
                             .shadow(2.dp, RoundedCornerShape(6.dp))
                             .border(2.dp, Outline, RoundedCornerShape(6.dp))
                     ) {
                         Text(
-                            text = if (event.isPublished) "Unpublish" else "Publish",
+                            text = "Edit",
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         )
@@ -302,14 +305,32 @@ private fun AdminEventCardItem(
                             .shadow(2.dp, RoundedCornerShape(6.dp))
                             .border(2.dp, Outline, RoundedCornerShape(6.dp))
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.xmark_solid_full),
-                            contentDescription = "Delete",
-                            modifier = Modifier.size(14.dp),
-                            tint = OnSoftCoral
+                        Text(
+                            text = "Delete",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
                         )
                     }
                 }
+            }
+
+            Button(
+                onClick = onTogglePublish,
+                shape = RoundedCornerShape(6.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (event.isPublished) SoftCoral else Primary,
+                    contentColor = if (event.isPublished) OnSoftCoral else OnPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(2.dp, RoundedCornerShape(6.dp))
+                    .border(2.dp, Outline, RoundedCornerShape(6.dp))
+            ) {
+                Text(
+                    text = if (event.isPublished) "Unpublish Event" else "Publish Event",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
             }
         }
     }

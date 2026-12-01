@@ -137,6 +137,11 @@ fun AdminMainScreen(
                         adminNavController.navigate(
                             String.format(Routes.ADMIN_EVENT_DETAILS_ROUTE, eventId)
                         )
+                    },
+                    onEditEventClick = { eventId ->
+                        adminNavController.navigate(
+                            String.format(Routes.ADMIN_EDIT_EVENT_ROUTE, eventId)
+                        )
                     }
                 )
             }
@@ -147,6 +152,33 @@ fun AdminMainScreen(
                 )
                 CreateEventScreen(
                     viewModel = viewModel,
+                    onEventCreated = {
+                        adminNavController.navigate(Routes.ADMIN_MY_EVENTS) {
+                            popUpTo(Routes.ADMIN_DASHBOARD) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onBackClick = {
+                        adminNavController.popBackStack()
+                    }
+                )
+            }
+
+            composable(
+                route = Routes.ADMIN_EDIT_EVENT,
+                arguments = listOf(
+                    navArgument(Routes.ARG_EVENT_ID) {
+                        type = NavType.StringType
+                    }
+                )
+            ) { backStackEntry ->
+                val eventId = backStackEntry.arguments?.getString(Routes.ARG_EVENT_ID) ?: ""
+                val viewModel: CreateEventViewModel = viewModel(
+                    factory = CreateEventViewModel.Factory(eventRepository, communityRepository)
+                )
+                CreateEventScreen(
+                    viewModel = viewModel,
+                    eventIdToEdit = eventId,
                     onEventCreated = {
                         adminNavController.navigate(Routes.ADMIN_MY_EVENTS) {
                             popUpTo(Routes.ADMIN_DASHBOARD) { saveState = true }
