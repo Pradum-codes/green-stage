@@ -68,6 +68,7 @@ fun MyEventsScreen(
     onCreateEventClick: () -> Unit,
     onEventClick: (String) -> Unit = {},
     onEditEventClick: (String) -> Unit = {},
+    onScanCheckInClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -109,18 +110,34 @@ fun MyEventsScreen(
                             modifier = Modifier.weight(1f)
                         )
 
-                        Button(
-                            onClick = onCreateEventClick,
-                            shape = RoundedCornerShape(6.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Primary,
-                                contentColor = OnPrimary
-                            ),
-                            modifier = Modifier
-                                .shadow(2.dp, RoundedCornerShape(6.dp))
-                                .border(2.dp, Outline, RoundedCornerShape(6.dp))
-                        ) {
-                            Text("+ Create", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = onScanCheckInClick,
+                                shape = RoundedCornerShape(6.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = SurfaceCard,
+                                    contentColor = OnSurfaceCard
+                                ),
+                                modifier = Modifier
+                                    .shadow(2.dp, RoundedCornerShape(6.dp))
+                                    .border(2.dp, Outline, RoundedCornerShape(6.dp))
+                            ) {
+                                Text("📷 Scan", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+
+                            Button(
+                                onClick = onCreateEventClick,
+                                shape = RoundedCornerShape(6.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Primary,
+                                    contentColor = OnPrimary
+                                ),
+                                modifier = Modifier
+                                    .shadow(2.dp, RoundedCornerShape(6.dp))
+                                    .border(2.dp, Outline, RoundedCornerShape(6.dp))
+                            ) {
+                                Text("+ Create", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
                         }
                     }
                 }

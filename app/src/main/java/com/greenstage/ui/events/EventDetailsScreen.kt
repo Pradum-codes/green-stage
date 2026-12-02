@@ -31,6 +31,8 @@ import androidx.compose.runtime.setValue
 import com.greenstage.ui.components.SearchBar
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
@@ -74,6 +76,53 @@ fun EventDetailsScreen(
         viewModel.loadEvent(eventId)
     }
 
+    var showTicketDialog by remember { mutableStateOf(false) }
+
+    if (showTicketDialog) {
+        val state = uiState as? EventUiState.Success
+        if (state != null) {
+            val event = state.event
+            val currentUserId = remember { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: "" }
+            val qrBitmap = remember(event.id) {
+                QrCodeGenerator.generateQrCodeBitmap("greenstage://checkin?event=${event.id}&student=$currentUserId")
+            }
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { showTicketDialog = false },
+                confirmButton = {
+                    Button(
+                        onClick = { showTicketDialog = false },
+                        colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = OnPrimary),
+                        shape = RoundedCornerShape(6.dp)
+                    ) {
+                        Text("Close", fontWeight = FontWeight.Bold)
+                    }
+                },
+                title = { Text("Digital Event Ticket", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(event.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = OnSurfaceCard)
+                        Text("Venue: ${event.venue}", style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
+
+                        if (qrBitmap != null) {
+                            androidx.compose.foundation.Image(
+                                bitmap = qrBitmap.asImageBitmap(),
+                                contentDescription = "Ticket QR Code",
+                                modifier = Modifier.size(200.dp)
+                            )
+                        }
+                        Text("Show this QR code at the venue check-in desk.", style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+                    }
+                },
+                containerColor = SurfaceCard,
+                shape = RoundedCornerShape(12.dp)
+            )
+        }
+    }
+
     Scaffold(
         containerColor = Surface,
         topBar = { StudentHeader(title = "Event Details", onBack = onBack) },
@@ -87,68 +136,84 @@ fun EventDetailsScreen(
                     val isPastStart = now >= state.event.startAt
                     val isRegistrationClosed = isPastDeadline || isPastStart
 
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(SurfaceCard)
                             .border(width = 2.dp, color = Outline)
                             .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(
-                            onClick = {
-                                if (state.isBookmarked) viewModel.removeBookmark(eventId, context)
-                                else viewModel.addBookmark(eventId, context)
-                            },
-                            enabled = !state.isActionLoading,
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(6.dp),
-                            border = androidx.compose.foundation.BorderStroke(2.dp, Outline),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (state.isBookmarked) {
-                                    SoftYellow
-                                } else {
-                                    SurfaceCard
-                                },
-                                contentColor = OnSurfaceCard
-                            )
-                        ) {
-                            Text(
-                                if (state.isBookmarked) "▮  Bookmarked" else "▯  Bookmark",
-                                fontWeight = FontWeight.Bold
-                            )
+                        if (state.isRegistered) {
+                            Button(
+                                onClick = { showTicketDialog = true },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(6.dp),
+                                border = androidx.compose.foundation.BorderStroke(2.dp, Outline),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = SoftYellow,
+                                    contentColor = OnSurfaceCard
+                                )
+                            ) {
+                                Text("View Digital Ticket & QR Code", fontWeight = FontWeight.Bold)
+                            }
                         }
-                        Button(
-                            onClick = {
-                                if (state.isRegistered) viewModel.cancelRegistration(eventId, context)
-                                else viewModel.registerForEvent(eventId, context)
-                            },
-                            enabled = !state.isActionLoading && (!isRegistrationClosed || state.isRegistered),
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(6.dp),
-                            border = androidx.compose.foundation.BorderStroke(2.dp, Outline),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = when {
-                                    state.isRegistered -> Secondary
-                                    isRegistrationClosed -> OutlineVariant
-                                    else -> Primary
-                                },
-                                contentColor = when {
-                                    state.isRegistered -> OnSecondary
-                                    isRegistrationClosed -> OnSurfaceVariant
-                                    else -> OnPrimary
-                                }
-                            )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Text(
-                                when {
-                                    state.isRegistered -> "✓  Registered"
-                                    isPastStart -> "Event Started"
-                                    isPastDeadline -> "Registration Closed"
-                                    else -> "Register"
+                            Button(
+                                onClick = {
+                                    if (state.isBookmarked) viewModel.removeBookmark(eventId, context)
+                                    else viewModel.addBookmark(eventId, context)
                                 },
-                                fontWeight = FontWeight.Bold
-                            )
+                                enabled = !state.isActionLoading,
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(6.dp),
+                                border = androidx.compose.foundation.BorderStroke(2.dp, Outline),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (state.isBookmarked) SoftYellow else SurfaceCard,
+                                    contentColor = OnSurfaceCard
+                                )
+                            ) {
+                                Text(
+                                    if (state.isBookmarked) "▮  Bookmarked" else "▯  Bookmark",
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    if (state.isRegistered) viewModel.cancelRegistration(eventId, context)
+                                    else viewModel.registerForEvent(eventId, context)
+                                },
+                                enabled = !state.isActionLoading && (!isRegistrationClosed || state.isRegistered),
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(6.dp),
+                                border = androidx.compose.foundation.BorderStroke(2.dp, Outline),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = when {
+                                        state.isRegistered -> Secondary
+                                        isRegistrationClosed -> OutlineVariant
+                                        else -> Primary
+                                    },
+                                    contentColor = when {
+                                        state.isRegistered -> OnSecondary
+                                        isRegistrationClosed -> OnSurfaceVariant
+                                        else -> OnPrimary
+                                    }
+                                )
+                            ) {
+                                Text(
+                                    when {
+                                        state.isRegistered -> "Cancel Registration"
+                                        isPastStart -> "Event Started"
+                                        isPastDeadline -> "Registration Closed"
+                                        else -> "Register"
+                                    },
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     }
                 }

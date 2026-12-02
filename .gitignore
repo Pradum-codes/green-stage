@@ -44,3 +44,6 @@ Thumbs.db
 
 # Crashlytics mapping files
 com_crashlytics_build_id
+
+#ai_assist
+/assistant

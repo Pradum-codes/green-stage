@@ -281,4 +281,34 @@ class FirebaseRegistrationRepository(
             throwable
         )
     }
+
+    override suspend fun checkInParticipant(
+        eventId: String,
+        studentUid: String
+    ): Result<Unit> = runCatching {
+        require(eventId.isNotBlank()) { "Event ID cannot be empty." }
+        require(studentUid.isNotBlank()) { "Student UID cannot be empty." }
+
+        verifyEventOwnership(eventId)
+
+        val regRef = firestore.collection("users")
+            .document(studentUid)
+            .collection("registrations")
+            .document(eventId)
+
+        val doc = regRef.get().await()
+        require(doc.exists()) { "Student is not registered for this event." }
+
+        val now = System.currentTimeMillis()
+        regRef.update(
+            mapOf(
+                "checkedIn" to true,
+                "checkedInAt" to now.toTimestamp()
+            )
+        ).await()
+
+        Unit
+    }.recoverCatching { throwable ->
+        throw Exception(FirebaseErrorMapper.map(throwable), throwable)
+    }
 }

@@ -35,6 +35,7 @@ object Routes {
     const val ADMIN_CREATE_EVENT = "admin/create-event"
     const val ADMIN_MY_EVENTS = "admin/my-events"
     const val ADMIN_PROFILE = "admin/profile"
+    const val ADMIN_CHECK_IN = "admin/check-in"
 
     const val ADMIN_EVENT_DETAILS = "admin/event/{eventId}"
     const val ADMIN_EVENT_DETAILS_PATTERN = "admin/event/"

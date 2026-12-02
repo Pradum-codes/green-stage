@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.greenstage.app.ui.theme.OnPrimary
@@ -45,6 +47,7 @@ import com.greenstage.app.ui.theme.Outline
 import com.greenstage.app.ui.theme.OutlineVariant
 import com.greenstage.app.ui.theme.Primary
 import com.greenstage.app.ui.theme.SoftCoral
+import com.greenstage.app.ui.theme.SoftYellow
 import com.greenstage.app.ui.theme.Surface
 import com.greenstage.app.ui.theme.SurfaceCard
 import com.greenstage.data.model.Event
@@ -54,6 +57,7 @@ import com.greenstage.ui.components.ErrorState
 import com.greenstage.ui.components.LoadingIndicator
 import com.greenstage.ui.components.OffsetShadowCard
 import com.greenstage.ui.home.ScreenHeading
+import com.greenstage.ui.events.QrCodeGenerator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +69,49 @@ fun SavedEventsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
     var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedEventForTicket by remember { mutableStateOf<Event?>(null) }
+
+    if (selectedEventForTicket != null) {
+        val event = selectedEventForTicket!!
+        val currentUserId = remember { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: "" }
+        val qrBitmap = remember(event.id) {
+            QrCodeGenerator.generateQrCodeBitmap("greenstage://checkin?event=${event.id}&student=$currentUserId")
+        }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { selectedEventForTicket = null },
+            confirmButton = {
+                Button(
+                    onClick = { selectedEventForTicket = null },
+                    colors = ButtonDefaults.buttonColors(containerColor = Primary, contentColor = OnPrimary),
+                    shape = RoundedCornerShape(6.dp)
+                ) {
+                    Text("Close", fontWeight = FontWeight.Bold)
+                }
+            },
+            title = { Text("Digital Event Ticket", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(event.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = OnSurfaceCard)
+                    Text("Venue: ${event.venue}", style = MaterialTheme.typography.bodyMedium, color = OnSurfaceVariant)
+
+                    if (qrBitmap != null) {
+                        androidx.compose.foundation.Image(
+                            bitmap = qrBitmap.asImageBitmap(),
+                            contentDescription = "Ticket QR Code",
+                            modifier = Modifier.size(200.dp)
+                        )
+                    }
+                    Text("Show this QR code at the venue check-in desk.", style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+                }
+            },
+            containerColor = SurfaceCard,
+            shape = RoundedCornerShape(12.dp)
+        )
+    }
 
     Scaffold(
         containerColor = Surface,
@@ -173,6 +220,7 @@ fun SavedEventsScreen(
                                     event = event,
                                     isBookmarked = selectedTab == 0,
                                     onViewDetails = { onEventClick(event.id) },
+                                    onViewTicket = { selectedEventForTicket = event },
                                     onAction = {
                                         if (selectedTab == 0) {
                                             viewModel.removeBookmark(event.id)
@@ -195,6 +243,7 @@ private fun SavedEventCard(
     event: Event,
     isBookmarked: Boolean,
     onViewDetails: () -> Unit,
+    onViewTicket: () -> Unit,
     onAction: () -> Unit
 ) {
     val shape = RoundedCornerShape(8.dp)
@@ -225,10 +274,9 @@ private fun SavedEventCard(
             HorizontalDivider(thickness = 2.dp, color = OutlineVariant)
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 0.dp),
+                    .fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 androidx.compose.material3.TextButton(onClick = onViewDetails) {
                     Text(
@@ -238,19 +286,36 @@ private fun SavedEventCard(
                         fontSize = 14.sp
                     )
                 }
-                Button(
-                    onClick = onAction,
-                    shape = RoundedCornerShape(6.dp),
-                    border = BorderStroke(2.dp, Outline),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = SoftCoral,
-                        contentColor = OnSoftCoral
-                    )
-                ) {
-                    Text(
-                        if (isBookmarked) "Remove Bookmark" else "Cancel Registration",
-                        fontWeight = FontWeight.SemiBold
-                    )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!isBookmarked) {
+                        Button(
+                            onClick = onViewTicket,
+                            shape = RoundedCornerShape(6.dp),
+                            border = BorderStroke(2.dp, Outline),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SoftYellow,
+                                contentColor = OnSurfaceCard
+                            )
+                        ) {
+                            Text("Ticket", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+                    Button(
+                        onClick = onAction,
+                        shape = RoundedCornerShape(6.dp),
+                        border = BorderStroke(2.dp, Outline),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SoftCoral,
+                            contentColor = OnSoftCoral
+                        )
+                    ) {
+                        Text(
+                            if (isBookmarked) "Remove" else "Cancel",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
             }
         }

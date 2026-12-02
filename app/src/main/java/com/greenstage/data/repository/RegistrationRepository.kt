@@ -27,4 +27,9 @@ interface RegistrationRepository {
     suspend fun getEventParticipants(
         eventId: String
     ): Result<List<ParticipantInfo>>
+
+    suspend fun checkInParticipant(
+        eventId: String,
+        studentUid: String
+    ): Result<Unit>
 }

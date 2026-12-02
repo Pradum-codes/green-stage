@@ -142,7 +142,20 @@ fun AdminMainScreen(
                         adminNavController.navigate(
                             String.format(Routes.ADMIN_EDIT_EVENT_ROUTE, eventId)
                         )
+                    },
+                    onScanCheckInClick = {
+                        adminNavController.navigate(Routes.ADMIN_CHECK_IN)
                     }
+                )
+            }
+
+            composable(Routes.ADMIN_CHECK_IN) {
+                val viewModel: com.greenstage.ui.admin.checkin.AdminCheckInViewModel = viewModel(
+                    factory = com.greenstage.ui.admin.checkin.AdminCheckInViewModel.Factory(registrationRepository)
+                )
+                com.greenstage.ui.admin.checkin.AdminCheckInScreen(
+                    viewModel = viewModel,
+                    onBack = { adminNavController.popBackStack() }
                 )
             }
 

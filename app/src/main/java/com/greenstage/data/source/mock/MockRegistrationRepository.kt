@@ -132,6 +132,23 @@ internal class MockRegistrationRepository(
         }
     }
 
+    override suspend fun checkInParticipant(
+        eventId: String,
+        studentUid: String
+    ): Result<Unit> = runCatching {
+        synchronized(dataSource.lock) {
+            val userId = dataSource.currentUserId ?: error("No authenticated user.")
+            val event = dataSource.events[eventId] ?: error("Event not found.")
+            check(event.createdBy == userId) { "You do not own this event." }
+
+            val userRegs = dataSource.registrations[studentUid] ?: error("Student registrations not found.")
+            val reg = userRegs[eventId] ?: error("Student is not registered for this event.")
+
+            val now = System.currentTimeMillis()
+            userRegs[eventId] = reg.copy(checkedIn = true, checkedInAt = now)
+        }
+    }
+
     private fun requireStudent(): String {
         val userId = dataSource.currentUserId
             ?: error("No authenticated user.")

@@ -114,7 +114,16 @@ object FirestoreMapper {
         if (!exists()) return null
         val regEventId = getString("eventId") ?: eventId
         val registeredAt = toEpochMillis("registeredAt")
-        return Registration(eventId = regEventId, registeredAt = registeredAt)
+        val checkedIn = getBoolean("checkedIn") ?: false
+        val checkedInAt = if (contains("checkedInAt") && get("checkedInAt") != null) {
+            toEpochMillis("checkedInAt")
+        } else null
+        return Registration(
+            eventId = regEventId,
+            registeredAt = registeredAt,
+            checkedIn = checkedIn,
+            checkedInAt = checkedInAt
+        )
     }
 
     fun DocumentSnapshot.toBookmark(eventId: String): Bookmark? {
